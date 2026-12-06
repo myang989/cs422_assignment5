@@ -137,3 +137,4 @@ BROADCAST = {
     "binary_tree": bcast_binary_tree,
     "binomial_tree": bcast_binomial_tree,
 }
+POWER_OF_TWO_ONLY = {"recursive_doubling", "swing"}
