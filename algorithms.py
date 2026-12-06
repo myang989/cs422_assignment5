@@ -97,10 +97,20 @@ def allgather_swing(block, rank, n):
         mine = mine + theirs 
     return out 
  
+ 
 # Broadcast
 
 def bcast_binary_tree(buf, rank, n):
-    print("Hi")
+    parent = (rank  - 1) // 2
+    left = 2 * rank + 1
+    right = 2 * rank + 2
+    if rank != 0:
+        dist.irecv(buf, src=parent).wait()
+    if left < n:
+        dist.isend(buf, dst=left).wait()
+    if right < n:
+        dist.isend(buf, dst=right).wait()
+    
 
 
 def bcast_binomial_tree(buf, rank, n):
