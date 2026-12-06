@@ -49,7 +49,7 @@ def allgather_recursive_doubling(block, rank, n):
         # find who to swap with. rank xor distance
         partner = rank ^ d
         
-        # find what values they have (what is in [mine - d] mod n)
+        # find what indicies they have filled in (what is in [mine - d] mod n)
         theirs = [(j - d) % n for j in mine]
         
         tmp = torch.empty((len(theirs), block.numel()), dtype=block.dtype)
@@ -64,7 +64,36 @@ def allgather_recursive_doubling(block, rank, n):
     return out 
 
 def allgather_swing(block, rank, n):
+     # similar swaps to rd
+    # we will end up creating n processes for the n ranks and each process will run this
+        
+    #create the results vector which will contain all blocks
+    out = torch.empty((n, block.numel()), dtype=block.dtype)    
+    #initally copy the passed in block for the current rank
+    out[rank].copy_(block)
     
+    #number of steps
+    k = n.bit_length() - 1  
+    #keep track of indicies of sections filled.
+    mine = [rank]
+    
+    for s in range(k-1, -1, -1):
+        # find who to swap with. rank xor distance
+        rho = sum([(-2) ** j for j in range(s+1)])
+        
+        #parter is pi found by if rank e or o
+        if rank % 2 == 0:
+            #even
+            pi = (rank + rho) % n
+        else:
+            #odd
+            pi = (rank - rho) % n
+            
+        # TODO find what values they have (what is in [mine - d] mod n)
+
+        
+    return out 
+
 
 # Broadcast
 
