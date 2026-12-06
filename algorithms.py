@@ -1,7 +1,6 @@
 import torch
 import torch.distributed as dist
 
-
 def _exchange(send_t, dst, recv_t, src):
     # we need to start send and recv at the same time to avoid blocking
     reqs = [dist.irecv(recv_t, src=src), dist.isend(send_t, dst=dst)]
@@ -31,10 +30,41 @@ def allgather_ring(block, rank, n):
 
 
 def allgather_recursive_doubling(block, rank, n):
-    print("Hi")  
+    # distance will decrease and data sent will increase 
+    # we will end up creating n processes for the n ranks and each process will run this
+        
+    #create the results vector which will contain all blocks
+    out = torch.empty((n, block.numel()), dtype=block.dtype)    
+    #initally copy the passed in block for the current rank
+    out[rank].copy_(block)
+    
+    #number of steps
+    k = n.bit_length() - 1
+    #starting distance
+    d = n // 2
+    
+    #keep track of indicies of sections filled.
+    mine = [rank]
+    for _ in range(k):
+        # find who to swap with. rank xor distance
+        partner = rank ^ d
+        
+        # find what values they have (what is in [mine - d] mod n)
+        theirs = [(j - d) % n for j in mine]
+        
+        tmp = torch.empty((len(theirs), block.numel()), dtype=block.dtype)
+        
+        # send mine and recv partners
+        _exchange(out[sorted(mine)], partner, tmp, partner)
+        
+        # fill in my out at the empty indexes which they had with what was sent
+        out[sorted(theirs)] = tmp
+        mine = mine + theirs
+        d //= 2
+    return out 
 
 def allgather_swing(block, rank, n):
-    print("Hi")
+    
 
 # Broadcast
 
