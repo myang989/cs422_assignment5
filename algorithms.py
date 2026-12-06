@@ -114,7 +114,18 @@ def bcast_binary_tree(buf, rank, n):
 
 
 def bcast_binomial_tree(buf, rank, n):
-    print("Hi")
+    if rank == 0:
+        s = 0
+    else:
+        # step at which the current process receives
+        hb = rank.bit_length() - 1
+        dist.irecv(buf, src=(rank - 2**hb)).wait()
+        s = hb + 1
+    # keep sending every remaining step
+    while 2**s < n:
+        if rank + 2**s < n:
+            dist.isend(buf, dst=(rank + 2**s)).wait()
+        s += 1
 
 
 ALLGATHER = {
