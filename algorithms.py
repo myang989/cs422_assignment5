@@ -78,23 +78,25 @@ def allgather_swing(block, rank, n):
     mine = [rank]
     
     for s in range(k-1, -1, -1):
-        # find who to swap with. rank xor distance
+        # find who to swap with
         rho = sum([(-2) ** j for j in range(s+1)])
+        #pi piecewise
+        def partner_of(r):
+            return (r + rho) % n if r % 2 == 0 else (r - rho) % n
         
-        #parter is pi found by if rank e or o
-        if rank % 2 == 0:
-            #even
-            pi = (rank + rho) % n
-        else:
-            #odd
-            pi = (rank - rho) % n
-            
-        # TODO find what values they have (what is in [mine - d] mod n)
-
+        pi = partner_of(rank)
+        theirs = [partner_of(j) for j in mine]
         
+        tmp = torch.empty((len(theirs), block.numel()), dtype=block.dtype)
+                
+        # send mine and recv partners
+        _exchange(out[sorted(mine)], pi, tmp, pi)
+                
+        # fill in my out at the empty indexes which they had with what was sent
+        out[sorted(theirs)] = tmp
+        mine = mine + theirs 
     return out 
-
-
+ 
 # Broadcast
 
 def bcast_binary_tree(buf, rank, n):
