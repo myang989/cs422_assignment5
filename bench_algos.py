@@ -194,7 +194,7 @@ def main():
                   f"(same partner, same step, same size).\n{type(e).__name__}: {e}")
             sys.exit(1)
     if args.mode == "run":
-        print(f"\nSaved {args.out}. Next: python plot.py")
+        print(f"\nSaved {args.out}.")
 
 
 if __name__ == "__main__":
