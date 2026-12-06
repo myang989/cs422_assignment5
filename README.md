@@ -48,7 +48,7 @@ python  bench_algos.py check                          # correctness test with 2,
 python  bench_algos.py check --algos swing            # test a single algorithm
 python  bench_algos.py run                            # timing sweep, 1 KB to 64 MB -> results.csv
 python  bench_algos.py run --max-size 16MB --reps 5   # shorter sweep
-python plots.py                                 # writes the four plots below
+python plots.py                                       # writes the four plots
 ```
 
 Each data point is the median of several runs. The time of one run is the time of the slowest rank, because a collective is complete only when every rank has finished.
