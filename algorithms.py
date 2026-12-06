@@ -3,7 +3,11 @@ import torch.distributed as dist
 
 
 def _exchange(send_t, dst, recv_t, src):
-    print("hi")
+    # we need to start send and recv at the same time to avoid blocking
+    reqs = [dist.irecv(recv_t, src=src), dist.isend(send_t, dst=dst)]
+    for r in reqs:
+        r.wait()
+        
 # AllGather
 
 def allgather_ring(block, rank, n):
