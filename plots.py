@@ -1,11 +1,11 @@
 """
-Four plots from results.csv (made by `python bench.py run`):
+Four plots from results.csv (made by `python bench_algos.py run`):
 
   allgather_vs_size.png   allgather_vs_ranks.png
   broadcast_vs_size.png   broadcast_vs_ranks.png
 
-  python plot.py                          # defaults: largest rank count; smallest and largest size
-  python plot.py --ranks 8 --sizes 4KB 16MB
+  python plots.py                          # defaults: largest rank count; smallest and largest size
+  python plots.py --ranks 8 --sizes 4KB 16MB
 
 The "vs ranks" plots have two panels, a small and a large message, because the
 alpha-beta model predicts different behaviour in the two regimes.

@@ -30,7 +30,7 @@ Recursive doubling and Swing require *n* to be a power of 2.
 |---|---|
 | `algorithms.py` | The five algorithms |
 | `bench_algos.py` | Correctness checks and timing sweeps |
-| `plot.py` | Plots from `results.csv` |
+| `plots.py` | Plots from `results.csv` |
 
 ## Setup
 
