@@ -37,7 +37,7 @@ Recursive doubling and Swing require *n* to be a power of 2.
 ```
 conda create -n cs422 python=3.12 -y
 conda activate cs422
-pip install torch --index-url https://download.pytorch.org/whl/cpu   # on macOS: pip install torch
+pip install torch --index-url https://download.pytorch.org/whl/cpu #no gpu
 pip install matplotlib
 ```
 
