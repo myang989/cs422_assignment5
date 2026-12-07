@@ -1,11 +1,11 @@
 """
 Correctness checks and timing sweeps for the algorithms in algorithms.py.
 
-  python bench_algos.py check                          # test every algorithm with 2, 4, 8 ranks
+  python bench_algos.py check                    # test every algorithm with 2, 4, 8 ranks
   python bench_algos.py check --algos ring binomial_tree
-  python bench_algos.py run                            # timing sweep -> results.csv
+  python bench_algos.py run                      # timing sweep -> results.csv
   python bench_algos.py run --max-size 16MB --reps 5   # shorter sweep
-  python plots.py                                 # four plots from results.csv
+  python plots.py                                # four plots from results.csv
 
 Sizes are the message size m: the total gathered data for AllGather (each rank starts
 with m/n bytes) and the full message for Broadcast. Data is float32 (4 bytes/element).
@@ -21,6 +21,13 @@ import sys
 import time
 from datetime import timedelta
 
+# One math-library thread per rank. These must be set before torch is imported:
+# otherwise every rank starts one thread per core (64 on a large machine), which can
+# exceed a shared machine's per-user limit and fail with "pthread_create failed".
+# The rank processes inherit these settings.
+for _var in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
+    os.environ.setdefault(_var, "1")
+
 import torch
 import torch.distributed as dist
 import torch.multiprocessing as mp
@@ -34,7 +41,7 @@ CSV_FIELDS = ["collective", "algorithm", "ranks", "size_bytes", "actual_bytes",
 TIMEOUT_S = 60  # a deadlocked send/recv turns into an error after this long
 
 
-# helpers
+# ---------------------------------------------------------------- helpers
 
 def parse_size(text):
     text = text.strip().upper()
@@ -86,7 +93,7 @@ def all_ranks_true(flag):
     return bool(t.item())
 
 
-# one process
+# ---------------------------------------------------------------- one process
 
 def worker(rank, n, port, mode, algos, sizes, reps, warmup, out_path):
     os.environ["MASTER_ADDR"] = "127.0.0.1"
@@ -138,7 +145,7 @@ def worker(rank, n, port, mode, algos, sizes, reps, warmup, out_path):
         dist.destroy_process_group()
 
 
-# main
+# ---------------------------------------------------------------- main
 
 def main():
     p = argparse.ArgumentParser(description=__doc__,
@@ -180,21 +187,30 @@ def main():
         os.environ.setdefault("USE_LIBUV", "0")
 
     cores = os.cpu_count() or 1
+    crashed = []
     for n in args.ranks:
         note = f"  (more ranks than your {cores} cores: timings will be noisy)" if n > cores else ""
         print(f"--- {n} ranks{note}", flush=True)
-        try:
-            mp.spawn(worker, nprocs=n, join=True,
-                     args=(n, free_port(), args.mode, algos, sizes,
-                           args.reps, args.warmup, args.out))
-        except Exception as e:
-            print(f"\nA rank crashed with {n} ranks. The real error is in the traceback "
-                  f"above. If it mentions a timeout, some rank waited {TIMEOUT_S} s for a "
-                  f"message nobody sent: check that every send has a matching receive "
-                  f"(same partner, same step, same size).\n{type(e).__name__}: {e}")
-            sys.exit(1)
+        # One group of processes per algorithm, so a crash only loses that algorithm's
+        # remaining sizes; results already printed are already saved in the CSV.
+        for algo in algos:
+            try:
+                mp.spawn(worker, nprocs=n, join=True,
+                         args=(n, free_port(), args.mode, [algo], sizes,
+                               args.reps, args.warmup, args.out))
+            except Exception as e:
+                crashed.append(f"{algo[1]} with {n} ranks")
+                print(f"  {algo[0]:9s} {algo[1]:18s} n={n:<3d} CRASHED ({type(e).__name__}); "
+                      f"sizes after the last one listed are missing. Continuing.", flush=True)
+    if crashed:
+        print(f"\nCrashed: {', '.join(crashed)}. The real error is in the traceback above.\n"
+              f"- 'Timed out': some rank waited {TIMEOUT_S} s for a message nobody sent. "
+              f"Check that every send has a matching receive (same partner, step and size).\n"
+              f"- 'Unexpected opcode' (macOS): a bug in gloo's macOS transport with large "
+              f"messages, not in your code. Rerun with a smaller --max-size.")
     if args.mode == "run":
-        print(f"\nSaved {args.out}.")
+        print(f"\nSaved {args.out}. Next: python plots.py")
+    sys.exit(1 if crashed else 0)
 
 
 if __name__ == "__main__":
