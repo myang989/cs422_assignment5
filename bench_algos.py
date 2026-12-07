@@ -1,11 +1,11 @@
 """
 Correctness checks and timing sweeps for the algorithms in algorithms.py.
 
-  python bench.py check                          # test every algorithm with 2, 4, 8 ranks
-  python bench.py check --algos ring binomial_tree
-  python bench.py run                            # timing sweep -> results.csv
-  python bench.py run --max-size 16MB --reps 5   # shorter sweep
-  python plot.py                                 # four plots from results.csv
+  python bench_algos.py check                          # test every algorithm with 2, 4, 8 ranks
+  python bench_algos.py check --algos ring binomial_tree
+  python bench_algos.py run                            # timing sweep -> results.csv
+  python bench_algos.py run --max-size 16MB --reps 5   # shorter sweep
+  python plots.py                                 # four plots from results.csv
 
 Sizes are the message size m: the total gathered data for AllGather (each rank starts
 with m/n bytes) and the full message for Broadcast. Data is float32 (4 bytes/element).
