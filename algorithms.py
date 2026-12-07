@@ -101,9 +101,11 @@ def allgather_swing(block, rank, n):
 # Broadcast
 
 def bcast_binary_tree(buf, rank, n):
+    # get rank pointers
     parent = (rank  - 1) // 2
     left = 2 * rank + 1
     right = 2 * rank + 2
+    # for left and right send and wait and if not root recv from parent
     if rank != 0:
         dist.irecv(buf, src=parent).wait()
     if left < n:
